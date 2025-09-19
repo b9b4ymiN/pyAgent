@@ -1,0 +1,19 @@
+# Core framework
+fastapi==0.104.1
+uvicorn==0.24.0
+
+# HTTP client
+httpx==0.25.2
+
+# Data validation
+pydantic==2.5.2
+
+# Async support
+asyncio-compat==0.1.2
+
+# Development dependencies (optional)
+pytest==7.4.3
+pytest-asyncio==0.21.1
+
+# Optional: For production deployment
+gunicorn==21.2.0
