@@ -1,15 +1,26 @@
-# AI Agent Workflow API
+# AI Agent Workflow API v2.0
 
-A powerful and modular AI chatbot API that integrates with Ollama and provides various tools for enhanced functionality.
+A powerful and modular AI chatbot API that supports multiple AI providers (Ollama & Gemini) with extensive tool integration.
+
+## 🆕 What's New in v2.0
+
+- **Multi-Provider Support**: Choose between Ollama and Google Gemini
+- **Modular Tools**: Each tool is now in a separate file for better maintainability
+- **Enhanced Security**: Better input validation and security configurations
+- **Improved API**: New endpoints for provider and system information
+- **Environment Configuration**: Easy setup with environment variables
+- **Better Error Handling**: More robust error handling and logging
 
 ## Features
 
-- 🤖 **AI Chat**: Powered by Ollama with support for multiple models
-- 🛠️ **Tool Integration**: Built-in tools for time, calculations, HTTP requests, text search, and weather
-- 📦 **Modular Architecture**: Clean separation of concerns with dedicated modules
+- 🤖 **Multi-AI Support**: Powered by Ollama and Google Gemini with automatic fallback
+- 🛠️ **Modular Tools**: Enhanced tools for time, calculations, HTTP requests, text search, and weather
+- 📦 **Clean Architecture**: Organized folder structure with separated concerns
 - 🚀 **FastAPI**: High-performance API with automatic documentation
 - ⚡ **Async Support**: Non-blocking operations for better performance
-- 🔍 **Health Monitoring**: Built-in health check and tool listing endpoints
+- 🔍 **System Monitoring**: Comprehensive health check and system information endpoints
+- 🔒 **Security**: Built-in security configurations and rate limiting
+- 🌍 **Environment Ready**: Easy configuration through environment variables
 
 ## Project Structure
 
@@ -18,6 +29,7 @@ ChaiBot/
 ├── main.py                          # FastAPI application entry point
 ├── requirements.txt                 # Python dependencies
 ├── README.md                       # This file
+├── .env.example                    # Environment configuration template
 ├── docs/                           # Documentation files
 ├── tests/                          # Test files
 ├── app/                            # Main application package
@@ -28,14 +40,23 @@ ChaiBot/
 │   ├── core/                      # Core business logic
 │   │   ├── __init__.py
 │   │   ├── config.py              # Configuration settings
-│   │   ├── tools.py               # Tool implementations and manager
-│   │   └── chatbot.py             # Main chatbot logic
+│   │   ├── chatbot.py             # Main chatbot logic
+│   │   └── tools/                 # Individual tool implementations
+│   │       ├── __init__.py
+│   │       ├── base.py            # Base tool class
+│   │       ├── manager.py         # Tool manager
+│   │       ├── time_tool.py       # Time and date tool
+│   │       ├── calculator_tool.py # Mathematical calculations
+│   │       ├── http_tool.py       # HTTP requests
+│   │       ├── search_tool.py     # Text search functionality
+│   │       └── weather_tool.py    # Weather information
 │   ├── models/                    # Data models
 │   │   ├── __init__.py
 │   │   └── schemas.py             # Pydantic data models
 │   └── services/                  # External services
 │       ├── __init__.py
-│       └── ollama_client.py       # Ollama API client
+│       ├── ollama_client.py       # Ollama API client
+│       └── gemini_client.py       # Google Gemini API client
 └── ai_agent_workflow_api.py        # Original file (legacy)
 ```
 
@@ -52,10 +73,26 @@ ChaiBot/
    pip install -r requirements.txt
    ```
 
-3. **Install and start Ollama**
+3. **Environment Configuration**
+   ```bash
+   cp .env.example .env
+   # Edit .env file with your API keys and preferences
+   ```
+
+4. **Set up AI Providers**
+
+   **For Ollama (Local AI):**
    - Download from [https://ollama.ai](https://ollama.ai)
    - Start Ollama service
    - Pull a model: `ollama pull llama3.2`
+
+   **For Google Gemini (Cloud AI):**
+   - Get API key from [Google AI Studio](https://makersuite.google.com/app/apikey)
+   - Add to `.env`: `GEMINI_API_KEY=your_api_key_here`
+
+5. **Optional: Weather API**
+   - Get free API key from [OpenWeatherMap](https://openweathermap.org/api)
+   - Add to `.env`: `OPENWEATHER_API_KEY=your_api_key_here`
 
 ## Usage
 
@@ -74,14 +111,16 @@ Visit `http://localhost:8000/docs` for interactive API documentation.
 ### API Endpoints
 
 #### POST /chat
-Send a message to the AI assistant.
+Send a message to the AI assistant with provider and model selection.
 
 **Request Body:**
 ```json
 {
     "message": "What time is it?",
     "model": "llama3.2",
-    "temperature": 0.7
+    "provider": "ollama",
+    "temperature": 0.7,
+    "max_tokens": 2048
 }
 ```
 
@@ -90,7 +129,9 @@ Send a message to the AI assistant.
 {
     "response": "The current time is 2024-01-15 14:30:45",
     "tools_used": ["get_time"],
-    "execution_time": 1.234
+    "execution_time": 1.234,
+    "provider": "ollama",
+    "model": "llama3.2"
 }
 ```
 
@@ -106,14 +147,82 @@ Check API health status.
 }
 ```
 
-#### GET /tools
-List available tools.
+#### GET /system
+Get comprehensive system information.
 
 **Response:**
 ```json
 {
-    "tools": ["get_time", "calculate", "http_get", "search_text", "get_weather"],
-    "system_template": "..."
+    "version": "2.0.0",
+    "available_providers": [
+        {
+            "name": "Ollama",
+            "available": true,
+            "supported_models": ["llama3.2", "llama2", "codellama"],
+            "default_model": "llama3.2"
+        }
+    ],
+    "available_tools": ["get_time", "calculate", "http_get", "search_text", "get_weather"],
+    "default_provider": "ollama"
+}
+```
+
+#### GET /providers
+List all AI providers with availability.
+
+**Response:**
+```json
+{
+    "providers": {
+        "ollama": {
+            "name": "Ollama",
+            "available": true,
+            "supported_models": ["llama3.2", "llama2"],
+            "default_model": "llama3.2"
+        },
+        "gemini": {
+            "name": "Google Gemini",
+            "available": false,
+            "supported_models": ["gemini-pro"],
+            "default_model": "gemini-pro"
+        }
+    },
+    "default_provider": "ollama",
+    "available_count": 1
+}
+```
+
+#### GET /tools
+List available tools with descriptions.
+
+**Response:**
+```json
+{
+    "tools": [
+        {
+            "name": "get_time",
+            "description": "Get current date and time information"
+        }
+    ],
+    "system_template": "...",
+    "tool_count": 5
+}
+```
+
+#### GET /providers/{provider_name}
+Get detailed information about a specific provider.
+
+**Response:**
+```json
+{
+    "name": "Ollama",
+    "available": true,
+    "supported_models": ["llama3.2", "llama2"],
+    "default_model": "llama3.2",
+    "configuration": {
+        "base_url": "http://localhost:11434",
+        "timeout": 120.0
+    }
 }
 ```
 
